@@ -1,0 +1,36 @@
+# Secrets & local environment overrides (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python bytecode, build artifacts & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Test & linter caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Gradio / local runtime cache
+.gradio/
+flagged/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

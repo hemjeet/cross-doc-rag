@@ -52,6 +52,10 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    @application.get("/livez", include_in_schema=False)
+    async def livez() -> dict[str, str]:
+        return {"status": "alive"}
+
     @application.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:
         settings: Settings = request.app.state.settings

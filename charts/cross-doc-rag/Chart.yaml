@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cross-doc-rag
+description: Hybrid Local & Cross-Document Global RAG backed by Supabase pgvector, FastAPI, and Gradio UI on Red Hat OpenShift
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

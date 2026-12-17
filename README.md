@@ -105,3 +105,35 @@ pytest -v tests/test_rag_e2e.py
 ```
 
 By default, if `OPENAI_API_KEY` and `SUPABASE_URL` are not configured in `.env`, the suite runs with `USE_MOCK_DB=true` and `USE_MOCK_LLM=true` so all chunking, retrieval, routing, Map-Reduce, and FastAPI endpoint tests execute cleanly offline. When live credentials are supplied in `.env` with `USE_MOCK_DB=false` and `USE_MOCK_LLM=false`, you can run against live OpenAI and Supabase.
+
+## Deploying to Red Hat OpenShift (Helm + GitHub Actions)
+
+The repository includes:
+- [Dockerfile](Dockerfile) — Non-root, OpenShift `restricted-v2` SCC-compatible (`USER 1001`, group `0` permissions, writable `/tmp` caches, proxy-header aware `uvicorn`).
+- [charts/cross-doc-rag/](charts/cross-doc-rag/) — Helm v2 chart creating `Secret`, `Deployment` (`/livez` liveness/startup + `/health` readiness), `ClusterIP` `Service`, and TLS edge-terminated OpenShift `Route`.
+- [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) — Runs `pytest` + `helm lint`, pushes container images to `ghcr.io`, and deploys via `helm upgrade --install` to OpenShift.
+
+### Required GitHub Repository Secrets
+Add these under **GitHub Repo → Settings → Secrets and variables → Actions**:
+- `OPENSHIFT_SERVER_URL` — OpenShift API server URL (e.g., `https://api.your-cluster.openshift.com:6443`)
+- `OPENSHIFT_TOKEN` — ServiceAccount token with deploy permissions in your target project/namespace
+- `OPENSHIFT_NAMESPACE` — Target OpenShift project/namespace (defaults to `cross-doc-rag`)
+- `OPENSHIFT_INSECURE_SKIP_TLS` — Optional (`"true"` only for self-signed cluster API certs)
+- `OPENAI_API_KEY` — OpenAI API key
+- `POSTGRES_URI` — Supabase Postgres URI (`postgresql://...`)
+
+### Manual Helm Install on OpenShift
+```bash
+oc new-project cross-doc-rag
+
+helm upgrade --install cross-doc-rag charts/cross-doc-rag \
+  --namespace cross-doc-rag \
+  --set image.repository=ghcr.io/<owner>/cross-doc-rag \
+  --set image.tag=latest \
+  --set secrets.openaiApiKey="$OPENAI_API_KEY" \
+  --set secrets.postgresUri="$POSTGRES_URI"
+
+oc get route cross-doc-rag -n cross-doc-rag
+```
+*(If your `ghcr.io` container package is private, create an OpenShift `docker-registry` pull secret and pass `--set imagePullSecrets[0].name=<pull-secret>`.)*
+

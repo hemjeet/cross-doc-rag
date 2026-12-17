@@ -1,0 +1,90 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/hemjeet/cross-doc-rag
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 8000
+  targetPort: 8000
+
+openshiftRoute:
+  enabled: true
+  # Leave empty for OpenShift to auto-generate <release>-<namespace>.apps.<cluster-domain>
+  host: ""
+  path: /
+  tls:
+    enabled: true
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: cross-doc-rag.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+env:
+  OPENAI_CHAT_MODEL: "gpt-4o-mini"
+  OPENAI_EMBEDDING_MODEL: "text-embedding-3-small"
+  USE_MOCK_DB: "false"
+  USE_MOCK_LLM: "false"
+  GRADIO_TEMP_DIR: "/tmp/gradio"
+
+# Provide existingSecret OR pass secrets.* via Helm --set / CI secrets
+existingSecret: ""
+secrets:
+  create: true
+  openaiApiKey: ""
+  postgresUri: ""
+  supabaseUrl: ""
+  supabaseKey: ""
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+probes:
+  startup:
+    path: /livez
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    failureThreshold: 12
+  liveness:
+    path: /livez
+    initialDelaySeconds: 15
+    periodSeconds: 20
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readiness:
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 3

@@ -98,6 +98,11 @@ def test_e2e_rag_routing_and_synthesis() -> None:
     app = create_app(settings)
 
     with TestClient(app) as client:
+        # Liveness probe before ingest
+        livez_resp = client.get("/livez")
+        assert livez_resp.status_code == 200
+        assert livez_resp.json() == {"status": "alive"}
+
         # Health before ingest
         health_pre = client.get("/health")
         assert health_pre.status_code == 200

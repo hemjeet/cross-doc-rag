@@ -1,0 +1,12 @@
+cross-doc-rag deployed successfully!
+
+1. Get your OpenShift Route URL:
+   oc get route {{ include "cross-doc-rag.fullname" . }} -n {{ .Release.Namespace }} -o jsonpath='https://{.spec.host}/ui{"\n"}'
+
+2. Check health & API docs:
+   - Gradio UI:  https://<route-host>/ui
+   - Swagger UI: https://<route-host>/docs
+   - Health:     https://<route-host>/health
+
+3. Trigger document ingestion if your Supabase table is empty:
+   curl -X POST https://<route-host>/ingest -H "Content-Type: application/json" -d "{}"
